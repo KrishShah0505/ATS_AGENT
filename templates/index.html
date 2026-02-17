@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Resume Builder</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#0f172a;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.container{
+    background:#1e293b;
+    padding:40px;
+    border-radius:12px;
+    width:450px;
+    box-shadow:0px 0px 30px rgba(0,0,0,0.5);
+}
+
+h1{
+    text-align:center;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    background:#6366f1;
+    border:none;
+    color:white;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#4f46e5;
+}
+
+input{
+    margin:15px 0;
+    width:100%;
+}
+
+.card{
+    background:#334155;
+    padding:15px;
+    border-radius:10px;
+    margin-top:20px;
+}
+
+.loading{
+    text-align:center;
+    animation:pulse 1.2s infinite;
+}
+
+@keyframes pulse{
+    0%{opacity:0.4;}
+    50%{opacity:1;}
+    100%{opacity:0.4;}
+}
+
+.download-btn{
+    margin-top:15px;
+    background:#22c55e;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1> AI Resume Builder</h1>
+
+<input type="file" id="file">
+
+<button onclick="upload()">Generate Resume</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+async function upload(){
+
+    const file = document.getElementById("file").files[0];
+
+    if(!file){
+        alert("Please upload a resume first");
+        return;
+    }
+
+    const form = new FormData();
+    form.append("resume", file);
+
+    const resultDiv = document.getElementById("result");
+
+    resultDiv.innerHTML = `
+        <div class="loading">ATS Score Calculation</div>
+    `;
+
+    try{
+
+        const res = await fetch("/build-resume",{
+            method:"POST",
+            body:form
+        });
+
+        if(!res.ok){
+            resultDiv.innerHTML=" Server error occurred.";
+            return;
+        }
+
+        const data = await res.json();
+
+        resultDiv.innerHTML = `
+            <div class="card">
+                <h3>ATS Score</h3>
+                <div style="font-size:26px;font-weight:bold;">
+                    ${data.final_score.score}/100
+                </div>
+                <p>${data.final_score.feedback}</p>
+            </div>
+
+            <div class="card">
+                <h3>Missing Keywords</h3>
+                ${data.final_score.missing_keywords.join(", ")}
+            </div>
+
+            
+        `;
+
+    }catch(err){
+
+        resultDiv.innerHTML=" Request failed.";
+
+    }
+}
+
+
+
+</script>
+
+</body>
+</html>
